@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Medicine Stock - Home Inventory</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #111827;
+      background-image: radial-gradient(at 100% 100%, #374151 0, transparent 60%),
+        radial-gradient(at 0% 0%, #1f2937 0, transparent 60%);
+      min-height: 100vh;
+      padding: 1rem;
+      color: #E5E7EB;
+    }
+
+    .panel {
+      background-color: rgba(31, 41, 55, 0.7);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+        0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-gradient {
+      background-image: linear-gradient(to right, #6EE7B7, #3B82F6);
+      color: #111827;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .btn-gradient:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-ghost {
+      color: #6EE7B7;
+      border: 1px solid #3B82F6;
+      transition: all 0.3s ease;
+    }
+
+    .btn-ghost:hover {
+      background-color: rgba(59, 130, 246, 0.1);
+    }
+
+    input,
+    select {
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #E5E7EB;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: #3B82F6;
+    }
+
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+    }
+
+    th,
+    td {
+      padding: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      text-align: left;
+    }
+
+    tr:hover {
+      background-color: rgba(255, 255, 255, 0.03);
+    }
+
+    .actions-cell button {
+      background: none;
+      border: none;
+      color: #9CA3AF;
+      font-size: 1.25rem;
+      cursor: pointer;
+      margin-right: 0.5rem;
+      transition: color 0.2s;
+    }
+
+    .actions-cell button:hover {
+      color: #6EE7B7;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="flex items-center justify-between gap-4 p-4 md:p-8">
+    <div>
+      <h1 class="text-xl md:text-2xl font-semibold">💊 Medicine Stock</h1>
+      <p class="text-sm text-gray-400">Track your medicines locally (no internet needed).</p>
+    </div>
+    <div class="flex gap-2">
+      <input id="search" type="search" placeholder="Search..."
+        class="rounded-lg py-2 px-3 border border-gray-700 bg-transparent text-white">
+      <select id="sortBy" class="rounded-lg py-2 px-3 border border-gray-700 bg-black text-white">
+        <option value="name">Name</option>
+        <option value="category">Category</option>
+        <option value="stock">Quantity</option>
+        <option value="days">Days Left</option>
+      </select>
+      <button class="btn-gradient rounded-lg py-2 px-4" id="exportBtn">Export</button>
+      <button class="btn-ghost rounded-lg py-2 px-4" id="importBtn">Import</button>
+    </div>
+  </header>
+
+  <main class="mt-6 grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 px-4 md:px-8">
+    <aside class="panel">
+      <h3 class="text-lg font-semibold mb-4">Add / Edit Medicine</h3>
+      <form id="medForm">
+        <input type="hidden" id="medId" />
+        <div class="space-y-3">
+          <div>
+            <label class="block text-sm">Name</label>
+            <input id="name" type="text" required class="w-full rounded-lg px-3 py-2">
+          </div>
+          <div>
+            <label class="block text-sm">Category</label>
+            <select id="category" class="w-full rounded-lg px-3 py-2 bg-gray-900 text-gray-200 border border-gray-700 rounded-lg py-2 px-3 focus:ring-2 focus:ring-blue-500">
+              <option>COPD</option>
+              <option>Liver</option>
+              <option>Multivitamins</option>
+              <option>Other</option>
+              <option>Rotacaps</option>
+              <option>Respules</option>
+              <option>Antibiotic</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm">Type</label>
+            <select id="type" class="w-full rounded-lg px-3 py-2 bg-gray-900 text-gray-200 border border-gray-700 rounded-lg py-2 px-3 focus:ring-2 focus:ring-blue-500">
+              <option>Tablets</option>
+              <option>Capsules</option>
+              <option>Respules</option>
+              <option>Rotacaps</option>
+            </select>
+          </div>
+          <div id="dynamicFields" class="grid grid-cols-2 gap-3"></div>
+          <div>
+            <label class="block text-sm">Dosage</label>
+            <div class="flex gap-2">
+              <label><input type="checkbox" id="dosage-m" value="M"> M</label>
+              <label><input type="checkbox" id="dosage-a" value="A"> A</label>
+              <label><input type="checkbox" id="dosage-n" value="N"> N</label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm">Salt / Composition</label>
+            <input id="salt" type="text" class="w-full rounded-lg px-3 py-2">
+          </div>
+        </div>
+        <div class="flex gap-3 mt-6">
+          <button id="submitBtn" class="btn-gradient rounded-lg py-2 px-4" type="submit">Save</button>
+          <button class="btn-ghost rounded-lg py-2 px-4" type="button" id="resetBtn">Clear</button>
+        </div>
+      </form>
+    </aside>
+
+    <section class="panel">
+      <h3 class="text-lg font-semibold mb-4">My Medicines</h3>
+      <div class="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Type</th>
+              <th>Stock</th>
+              <th>Dosage</th>
+              <th>Salt</th>
+              <th>Days</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="list"></tbody>
+        </table>
+      </div>
+      <footer id="status" class="mt-4 text-sm text-gray-400"></footer>
+    </section>
+  </main>
+
+  <input id="fileInput" type="file" accept="application/json" class="hidden" />
+
+  <script>
+    /* ============================
+       FRONTEND - API-backed version
+       - keeps all your fields (perStrip / strips / loose / perBag / bags / perBottle / bottles)
+       - expects a backend at: /api/medicines (GET/POST) and /api/medicines/:id (DELETE)
+       - generates id via crypto.randomUUID() for new items
+       ============================ */
+
+    const form = document.getElementById('medForm');
+    const listEl = document.getElementById('list');
+    const search = document.getElementById('search');
+    const sortBy = document.getElementById('sortBy');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const fileInput = document.getElementById('fileInput');
+    const dynamicFields = document.getElementById('dynamicFields');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusEl = document.getElementById('status');
+
+    const dosageM = document.getElementById('dosage-m');
+    const dosageA = document.getElementById('dosage-a');
+    const dosageN = document.getElementById('dosage-n');
+
+    // -------------------------
+    // API helpers (talk to your Node backend)
+    // -------------------------
+    async function loadMedicines() {
+      try {
+        const res = await fetch('/api/medicines');
+        if (!res.ok) throw new Error(`Load failed: ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        console.error('loadMedicines error', err);
+        statusEl.textContent = 'Failed to load medicines (check your backend).';
+        return [];
+      }
+    }
+
+    async function saveMedicine(record) {
+      try {
+        const res = await fetch('/api/medicines', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        });
+        if (!res.ok) {
+          const txt = await res.text().catch(() => '');
+          throw new Error(`Save failed: ${res.status} ${txt}`);
+        }
+        return await res.json();
+      } catch (err) {
+        console.error('saveMedicine error', err);
+        throw err;
+      }
+    }
+
+    async function deleteMedicine(id) {
+      try {
+        const res = await fetch(`/api/medicines/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        console.error('deleteMedicine error', err);
+        throw err;
+      }
+    }
+
+    // -------------------------
+    // Utilities (unchanged)
+    // -------------------------
+    function calcTotal(m) {
+      if (!m) return 0;
+      if (m.type === 'Tablets' || m.type === 'Capsules')
+        return (m.strips || 0) * (m.perStrip || 0) + (m.loose || 0);
+      if (m.type === 'Respules')
+        return (m.bags || 0) * (m.perBag || 0) + (m.loose || 0);
+      if (m.type === 'Rotacaps')
+        return (m.bottles || 0) * (m.perBottle || 0) + (m.loose || 0);
+      return 0;
+    }
+
+    function daysLeft(m) {
+      const d = (m.dosage || []).length;
+      return d ? Math.floor(calcTotal(m) / d) : "-";
+    }
+
+    // -------------------------
+    // Dynamic inputs (perStrip / strips / loose / etc.)
+    // -------------------------
+    function populateDynamic(type) {
+      dynamicFields.innerHTML = "";
+      if (type === "Tablets" || type === "Capsules") {
+        dynamicFields.innerHTML = `
+          <div><label class="block text-sm">Per strip</label><input id="perStrip" type="number" min="0" class="w-full rounded px-2 py-1"></div>
+          <div><label class="block text-sm">Strips</label><input id="strips" type="number" min="0" class="w-full rounded px-2 py-1"></div>
+          <div><label class="block text-sm">Loose</label><input id="loose" type="number" min="0" class="w-full rounded px-2 py-1"></div>`;
+      } else if (type === "Respules") {
+        dynamicFields.innerHTML = `
+          <div><label class="block text-sm">Per bag</label><input id="perBag" type="number" min="0" class="w-full rounded px-2 py-1"></div>
+          <div><label class="block text-sm">Bags</label><input id="bags" type="number" min="0" class="w-full rounded px-2 py-1"></div>
+          <div><label class="block text-sm">Loose</label><input id="loose" type="number" min="0" class="w-full rounded px-2 py-1"></div>`;
+      } else if (type === "Rotacaps") {
+        dynamicFields.innerHTML = `
+          <div><label class="block text-sm">Per bottle</label><input id="perBottle" type="number" min="0" class="w-full rounded px-2 py-1"></div>
+          <div><label class="block text-sm">Bottles</label><input id="bottles" type="number" min="0" class="w-full rounded px-2 py-1"></div>
+          <div><label class="block text-sm">Loose</label><input id="loose" type="number" min="0" class="w-full rounded px-2 py-1"></div>`;
+      }
+    }
+    document.getElementById('type').addEventListener('change', e => populateDynamic(e.target.value));
+    populateDynamic(document.getElementById('type').value);
+
+    // -------------------------
+    // Render function (renders a provided meds array)
+    // -------------------------
+    function render(meds) {
+      listEl.innerHTML = "";
+      let q = (search.value || "").trim().toLowerCase();
+      meds = meds.filter(m => !q || (m.name || "").toLowerCase().includes(q) || ((m.salt || "")).toLowerCase().includes(q));
+      if (sortBy.value === "name") meds.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      if (sortBy.value === "category") meds.sort((a, b) => (a.category || "").localeCompare(b.category || ""));
+      if (sortBy.value === "stock") meds.sort((a, b) => calcTotal(b) - calcTotal(a));
+      if (sortBy.value === "days") meds.sort((a, b) => daysLeft(b) - daysLeft(a));
+
+      if (!meds || meds.length === 0) {
+        listEl.innerHTML = '<tr><td colspan="8" class="text-gray-400 text-center py-4">No medicines yet</td></tr>';
+        statusEl.textContent = '0 medicine(s)';
+        return;
+      }
+
+      meds.forEach(m => {
+        const tr = document.createElement("tr");
+        tr.setAttribute("data-id", m.id);
+        const dosageDisplay = (m.dosage && m.dosage.length > 0) ? m.dosage.join('-') : '-';
+        tr.innerHTML = `
+          <td>${m.name || ''}</td>
+          <td>${m.category || ''}</td>
+          <td>${m.type || ''}</td>
+          <td>${calcTotal(m)}</td>
+          <td>${dosageDisplay}</td>
+          <td>${m.salt || ''}</td>
+          <td>${daysLeft(m)}</td>
+          <td class="actions-cell">
+            <button class="edit-btn">✎</button>
+            <button class="delete-btn">🗑</button>
+          </td>`;
+        listEl.appendChild(tr);
+      });
+      statusEl.textContent = `${meds.length} medicine(s)`;
+    }
+
+    // -------------------------
+    // Helper: render from backend
+    // -------------------------
+    async function renderFromServer() {
+      const meds = await loadMedicines();
+      render(meds);
+    }
+
+    // -------------------------
+    // Form submit -> build record (including perStrip/strips/loose etc.) and save to backend
+    // -------------------------
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+      statusEl.textContent = '';
+
+      try {
+        // Use existing id for update or generate new id for insert
+        const medId = document.getElementById("medId").value || crypto.randomUUID();
+        const type = document.getElementById("type").value;
+        const dosage = [];
+        if (dosageM.checked) dosage.push("M");
+        if (dosageA.checked) dosage.push("A");
+        if (dosageN.checked) dosage.push("N");
+
+        const record = {
+          id: medId,
+          name: document.getElementById("name").value.trim(),
+          category: document.getElementById("category").value,
+          type,
+          salt: document.getElementById("salt").value.trim(),
+          dosage
+        };
+
+        // --> these conditionals ARE crucial — kept intact
+        if (type === "Tablets" || type === "Capsules") {
+          record.perStrip = parseInt(document.getElementById("perStrip")?.value || 0, 10);
+          record.strips = parseInt(document.getElementById("strips")?.value || 0, 10);
+          record.loose = parseInt(document.getElementById("loose")?.value || 0, 10);
+        } else if (type === "Respules") {
+          record.perBag = parseInt(document.getElementById("perBag")?.value || 0, 10);
+          record.bags = parseInt(document.getElementById("bags")?.value || 0, 10);
+          record.loose = parseInt(document.getElementById("loose")?.value || 0, 10);
+        } else if (type === "Rotacaps") {
+          record.perBottle = parseInt(document.getElementById("perBottle")?.value || 0, 10);
+          record.bottles = parseInt(document.getElementById("bottles")?.value || 0, 10);
+          record.loose = parseInt(document.getElementById("loose")?.value || 0, 10);
+        }
+
+        // Save to backend
+        await saveMedicine(record);
+
+        // Refresh list from server
+        await renderFromServer();
+
+        // Reset form
+        form.reset();
+        document.getElementById("medId").value = "";
+        submitBtn.textContent = "Save";
+        populateDynamic(type);
+      } catch (err) {
+        console.error(err);
+        alert('Failed to save. Check console for details.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Save";
+      }
+    });
+
+    // -------------------------
+    // Reset
+    // -------------------------
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      form.reset();
+      document.getElementById("medId").value = "";
+      submitBtn.textContent = "Save";
+      populateDynamic(document.getElementById("type").value);
+    });
+
+    // -------------------------
+    // Edit / Delete via event delegation
+    // -------------------------
+    listEl.addEventListener("click", async (e) => {
+      const tr = e.target.closest("tr");
+      if (!tr) return;
+      const id = tr.getAttribute("data-id");
+      const meds = await loadMedicines();
+      const m = meds.find(x => x.id === id);
+      if (!m) return;
+
+      if (e.target.classList.contains("delete-btn")) {
+        if (!confirm('Delete this medicine?')) return;
+        try {
+          await deleteMedicine(id);
+          await renderFromServer();
+        } catch (err) {
+          alert('Delete failed');
+        }
+        return;
+      }
+
+      if (e.target.classList.contains("edit-btn")) {
+        // populate form for editing
+        document.getElementById("medId").value = m.id;
+        document.getElementById("name").value = m.name || "";
+        document.getElementById("category").value = m.category || "";
+        document.getElementById("type").value = m.type || "";
+        document.getElementById("salt").value = m.salt || "";
+        dosageM.checked = m.dosage?.includes("M");
+        dosageA.checked = m.dosage?.includes("A");
+        dosageN.checked = m.dosage?.includes("N");
+        populateDynamic(m.type);
+        if (m.type === "Tablets" || m.type === "Capsules") {
+          document.getElementById("perStrip").value = m.perStrip || 0;
+          document.getElementById("strips").value = m.strips || 0;
+          document.getElementById("loose").value = m.loose || 0;
+        } else if (m.type === "Respules") {
+          document.getElementById("perBag").value = m.perBag || 0;
+          document.getElementById("bags").value = m.bags || 0;
+          document.getElementById("loose").value = m.loose || 0;
+        } else if (m.type === "Rotacaps") {
+          document.getElementById("perBottle").value = m.perBottle || 0;
+          document.getElementById("bottles").value = m.bottles || 0;
+          document.getElementById("loose").value = m.loose || 0;
+        }
+        submitBtn.textContent = "Update";
+      }
+    });
+
+    // -------------------------
+    // Export / Import (via server)
+    // -------------------------
+    exportBtn.addEventListener('click', async () => {
+      try {
+        const meds = await loadMedicines();
+        const blob = new Blob([JSON.stringify(meds, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "medicines.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert('Export failed');
+      }
+    });
+
+    importBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data)) throw new Error('JSON should be an array of medicines');
+          for (const med of data) {
+            // ensure id exists for upsert
+            if (!med.id) med.id = crypto.randomUUID();
+            await saveMedicine(med);
+          }
+          await renderFromServer();
+          alert('Imported ' + data.length + ' record(s)');
+        } catch (err) {
+          console.error(err);
+          alert('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+      fileInput.value = '';
+    });
+
+    // -------------------------
+    // Search & Sort listeners
+    // -------------------------
+    search.addEventListener('input', async () => render(await loadMedicines()));
+    sortBy.addEventListener('change', async () => render(await loadMedicines()));
+
+    // -------------------------
+    // Initial load
+    // -------------------------
+    (async () => {
+      await renderFromServer();
+    })();
+
+  </script>
+</body>
+</html>
